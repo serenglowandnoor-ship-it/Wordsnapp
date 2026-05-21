@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WordSnap — Free Word Counter. Instant. Private. No Signup.</title>
+<meta name="description" content="Count words, characters, sentences, reading time instantly. 100% private — your text never leaves your device. Free forever, no signup, mobile-friendly.">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c27;
+    --border: #2a2a3a;
+    --accent: #7fffb2;
+    --accent2: #ff7f9a;
+    --accent3: #7fb8ff;
+    --text: #f0f0f8;
+    --text-muted: #8888aa;
+    --text-dim: #555570;
+    --shadow: 0 4px 32px rgba(0,0,0,0.4);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  [data-theme="light"] {
+    --bg: #f4f4f0;
+    --surface: #ffffff;
+    --surface2: #ebebea;
+    --border: #d8d8d0;
+    --text: #111118;
+    --text-muted: #66667a;
+    --text-dim: #aaaabc;
+    --shadow: 0 4px 32px rgba(0,0,0,0.08);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background 0.3s, color 0.3s;
+    overflow-x: hidden;
+  }
+
+  /* BG noise texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 16px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0 16px;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.5rem;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .logo span { color: var(--accent); }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .badge-private {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(127,255,178,0.1);
+    border: 1px solid rgba(127,255,178,0.25);
+    color: var(--accent);
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 100px;
+    letter-spacing: 0.02em;
+  }
+  .badge-private::before {
+    content: '🔒';
+    font-size: 0.7rem;
+  }
+
+  .theme-toggle {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .theme-toggle:hover { background: var(--border); }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    padding: 24px 0 20px;
+    animation: fadeUp 0.5s ease both;
+  }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(1.8rem, 5vw, 2.8rem);
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+  .hero h1 .highlight {
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    font-weight: 300;
+  }
+
+  /* MAIN EDITOR AREA */
+  .editor-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    animation: fadeUp 0.5s 0.1s ease both;
+    margin-bottom: 16px;
+  }
+
+  .editor-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .toolbar-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .toolbar-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .btn-sm {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-family: 'DM Sans', sans-serif;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-sm:hover { background: var(--border); color: var(--text); }
+  .btn-sm.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+  textarea {
+    width: 100%;
+    min-height: 220px;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: vertical;
+    padding: 18px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--text);
+    caret-color: var(--accent);
+  }
+  textarea::placeholder { color: var(--text-dim); }
+
+  /* STATS GRID */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+    animation: fadeUp 0.5s 0.2s ease both;
+  }
+  @media (min-width: 480px) {
+    .stats-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (min-width: 680px) {
+    .stats-grid { grid-template-columns: repeat(6, 1fr); }
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 12px;
+    text-align: center;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: default;
+  }
+  .stat-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .stat-card .num {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 4px;
+    transition: color 0.2s;
+  }
+  .stat-card.changed .num { color: var(--accent); }
+  .stat-card .label {
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 500;
+  }
+
+  /* PLATFORM CHECKER */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 16px;
+    animation: fadeUp 0.5s 0.3s ease both;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 2px;
+    display: block;
+  }
+
+  .platform-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  @media (min-width: 560px) {
+    .platform-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .platform-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    transition: all 0.2s;
+  }
+  .platform-item.ok { border-color: var(--accent); background: rgba(127,255,178,0.06); }
+  .platform-item.warn { border-color: var(--accent2); background: rgba(255,127,154,0.06); }
+
+  .platform-name {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .platform-name .icon { font-size: 0.85rem; }
+
+  .platform-bar-wrap {
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+  .platform-bar {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--accent);
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  .platform-item.warn .platform-bar { background: var(--accent2); }
+
+  .platform-status {
+    font-size: 0.68rem;
+    color: var(--text-dim);
+  }
+  .platform-item.ok .platform-status { color: var(--accent); }
+  .platform-item.warn .platform-status { color: var(--accent2); }
+
+  /* KEYWORD DENSITY */
+  .keyword-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .keyword-tag {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 4px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .keyword-tag .kcount {
+    background: var(--accent);
+    color: #000;
+    border-radius: 100px;
+    padding: 1px 6px;
+    font-size: 0.65rem;
+    font-weight: 700;
+  }
+  .keyword-empty {
+    color: var(--text-dim);
+    font-size: 0.82rem;
+  }
+
+  /* EXPORT & COPY */
+  .action-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    animation: fadeUp 0.5s 0.4s ease both;
+    margin-bottom: 24px;
+  }
+
+  .btn {
+    flex: 1;
+    min-width: 120px;
+    padding: 13px 18px;
+    border-radius: var(--radius-sm);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--border); transform: translateY(-1px); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--accent);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 12px 24px;
+    border-radius: 100px;
+    z-index: 1000;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 20px 0 32px;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    animation: fadeUp 0.5s 0.5s ease both;
+  }
+  footer a { color: var(--text-muted); text-decoration: none; }
+
+  /* AD PLACEHOLDER */
+  .ad-slot {
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dim);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    animation: fadeUp 0.5s 0.15s ease both;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .pulse { animation: pulse 0.3s ease; }
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <a href="#" class="logo">Word<span>Snap</span></a>
+    <div class="header-right">
+      <div class="badge-private">Private &amp; Free</div>
+      <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h1>Count words <span class="highlight">instantly.</span><br>Your text stays <span class="highlight">yours.</span></h1>
+    <p>No signup. No tracking. No ads stealing your data. 100% free forever.</p>
+  </div>
+
+  <!-- AD SLOT TOP -->
+  <div class="ad-slot" id="adTop">
+    <!-- Google AdSense code goes here -->
+    Advertisement
+  </div>
+
+  <!-- EDITOR -->
+  <div class="editor-wrap">
+    <div class="editor-toolbar">
+      <span class="toolbar-label">Type or paste text</span>
+      <div class="toolbar-actions">
+        <button class="btn-sm" id="btnClear">Clear</button>
+        <button class="btn-sm" id="btnUpper">UPPER</button>
+        <button class="btn-sm" id="btnLower">lower</button>
+        <button class="btn-sm" id="btnTitle">Title</button>
+        <button class="btn-sm" id="btnRemoveSpaces">Trim Spaces</button>
+      </div>
+    </div>
+    <textarea id="textInput" placeholder="Start typing or paste your text here…" spellcheck="true" autofocus></textarea>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card" id="cardWords">
+      <div class="num" id="statWords">0</div>
+      <div class="label">Words</div>
+    </div>
+    <div class="stat-card" id="cardChars">
+      <div class="num" id="statChars">0</div>
+      <div class="label">Characters</div>
+    </div>
+    <div class="stat-card" id="cardNoSpace">
+      <div class="num" id="statNoSpace">0</div>
+      <div class="label">No Spaces</div>
+    </div>
+    <div class="stat-card" id="cardSentences">
+      <div class="num" id="statSentences">0</div>
+      <div class="label">Sentences</div>
+    </div>
+    <div class="stat-card" id="cardRead">
+      <div class="num" id="statRead">0m</div>
+      <div class="label">Read Time</div>
+    </div>
+    <div class="stat-card" id="cardEmoji">
+      <div class="num" id="statEmoji">0</div>
+      <div class="label">Emojis</div>
+    </div>
+  </div>
+
+  <!-- PLATFORM CHECKER -->
+  <div class="section">
+    <div class="section-title">Platform Limits Checker</div>
+    <div class="platform-grid" id="platformGrid">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <!-- KEYWORD DENSITY -->
+  <div class="section">
+    <div class="section-title">Top Keywords</div>
+    <div class="keyword-list" id="keywordList">
+      <span class="keyword-empty">Start typing to see keyword frequency…</span>
+    </div>
+  </div>
+
+  <!-- AD SLOT MID -->
+  <div class="ad-slot">
+    <!-- Google AdSense code goes here -->
+    Advertisement
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="action-row">
+    <button class="btn btn-primary" id="btnCopyStats">📋 Copy Results</button>
+    <button class="btn btn-secondary" id="btnDownloadTxt">⬇ Download .txt</button>
+    <button class="btn btn-secondary" id="btnDownloadPdf">⬇ Download PDF</button>
+  </div>
+
+  <!-- AD SLOT BOTTOM -->
+  <div class="ad-slot">
+    <!-- Google AdSense code goes here -->
+    Advertisement
+  </div>
+
+  <footer>
+    <p>© 2025 WordSnap · Your text <strong>never</strong> leaves your device · <a href="#">Privacy</a> · Made with ❤️</p>
+  </footer>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+  const textarea = document.getElementById('textInput');
+  const toast = document.getElementById('toast');
+
+  // PLATFORMS
+  const platforms = [
+    { name: 'Twitter / X', icon: '𝕏', limit: 280, type: 'char' },
+    { name: 'Instagram', icon: '📸', limit: 2200, type: 'char' },
+    { name: 'LinkedIn', icon: '💼', limit: 3000, type: 'char' },
+    { name: 'WhatsApp', icon: '💬', limit: 65536, type: 'char' },
+    { name: 'Meta Title', icon: '🔍', limit: 60, type: 'char' },
+    { name: 'Meta Desc', icon: '📄', limit: 160, type: 'char' },
+    { name: 'SMS', icon: '📱', limit: 160, type: 'char' },
+    { name: 'TikTok', icon: '🎵', limit: 2200, type: 'char' },
+  ];
+
+  function buildPlatformGrid() {
+    const grid = document.getElementById('platformGrid');
+    grid.innerHTML = platforms.map((p, i) => `
+      <div class="platform-item" id="plat_${i}">
+        <div class="platform-name">
+          <span>${p.name}</span>
+          <span class="icon">${p.icon}</span>
+        </div>
+        <div class="platform-bar-wrap">
+          <div class="platform-bar" id="platBar_${i}" style="width:0%"></div>
+        </div>
+        <div class="platform-status" id="platStatus_${i}">0 / ${p.limit}</div>
+      </div>
+    `).join('');
+  }
+
+  function updatePlatforms(chars) {
+    platforms.forEach((p, i) => {
+      const pct = Math.min((chars / p.limit) * 100, 100);
+      const over = chars > p.limit;
+      const el = document.getElementById(`plat_${i}`);
+      const bar = document.getElementById(`platBar_${i}`);
+      const status = document.getElementById(`platStatus_${i}`);
+      el.className = 'platform-item ' + (over ? 'warn' : chars > 0 ? 'ok' : '');
+      bar.style.width = pct + '%';
+      if (over) {
+        status.textContent = `+${chars - p.limit} over limit`;
+      } else {
+        status.textContent = `${chars} / ${p.limit}`;
+      }
+    });
+  }
+
+  // KEYWORD DENSITY
+  const STOPWORDS = new Set(['the','a','an','and','or','but','in','on','at','to','for','of','with','as','by','from','up','is','it','its','be','are','was','were','been','has','have','had','that','this','these','those','i','you','he','she','we','they','not','so','if','do','did','does','can','will','would','could','should','may','might','shall','then','than','also','just','about','into','out','my','your','his','her','our','their','me','him','us','them','what','which','who','how','when','where','no','all','more','there','one','two','three','any','some','other']);
+
+  function updateKeywords(text) {
+    const words = text.toLowerCase().match(/\b[a-z]{3,}\b/g) || [];
+    const freq = {};
+    words.forEach(w => {
+      if (!STOPWORDS.has(w)) freq[w] = (freq[w] || 0) + 1;
+    });
+    const sorted = Object.entries(freq).sort((a,b) => b[1]-a[1]).slice(0,10);
+    const list = document.getElementById('keywordList');
+    if (!sorted.length) {
+      list.innerHTML = '<span class="keyword-empty">Start typing to see keyword frequency…</span>';
+      return;
+    }
+    list.innerHTML = sorted.map(([w,c]) =>
+      `<div class="keyword-tag">${w}<span class="kcount">${c}</span></div>`
+    ).join('');
+  }
+
+  // EMOJI COUNT
+  function countEmojis(text) {
+    const emojiRegex = /\p{Emoji_Presentation}|\p{Extended_Pictographic}/gu;
+    return (text.match(emojiRegex) || []).length;
+  }
+
+  // READ TIME
+  function readTime(words) {
+    const mins = Math.ceil(words / 238);
+    return mins < 1 ? '<1m' : mins + 'm';
+  }
+
+  // ANIMATE NUM
+  function setNum(id, val, cardId) {
+    const el = document.getElementById(id);
+    const card = document.getElementById(cardId);
+    if (el.textContent !== String(val)) {
+      el.textContent = val;
+      card.classList.remove('changed', 'pulse');
+      void card.offsetWidth;
+      card.classList.add('changed', 'pulse');
+      setTimeout(() => card.classList.remove('changed'), 600);
+    }
+  }
+
+  // MAIN UPDATE
+  function update() {
+    const text = textarea.value;
+    const words = text.trim() === '' ? 0 : (text.trim().match(/\S+/g) || []).length;
+    const chars = text.length;
+    const noSpace = text.replace(/\s/g,'').length;
+    const sentences = text.trim() === '' ? 0 : (text.match(/[^.!?]*[.!?]+/g) || [text.trim() ? '.' : '']).filter(s => s.trim()).length;
+    const emojis = countEmojis(text);
+
+    setNum('statWords', words, 'cardWords');
+    setNum('statChars', chars, 'cardChars');
+    setNum('statNoSpace', noSpace, 'cardNoSpace');
+    setNum('statSentences', sentences, 'cardSentences');
+    document.getElementById('statRead').textContent = readTime(words);
+    setNum('statEmoji', emojis, 'cardEmoji');
+
+    updatePlatforms(chars);
+    updateKeywords(text);
+  }
+
+  textarea.addEventListener('input', update);
+
+  // TOOLBAR BUTTONS
+  document.getElementById('btnClear').addEventListener('click', () => {
+    textarea.value = '';
+    update();
+    textarea.focus();
+  });
+  document.getElementById('btnUpper').addEventListener('click', () => {
+    textarea.value = textarea.value.toUpperCase();
+    update();
+  });
+  document.getElementById('btnLower').addEventListener('click', () => {
+    textarea.value = textarea.value.toLowerCase();
+    update();
+  });
+  document.getElementById('btnTitle').addEventListener('click', () => {
+    textarea.value = textarea.value.replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+    update();
+  });
+  document.getElementById('btnRemoveSpaces').addEventListener('click', () => {
+    textarea.value = textarea.value.replace(/[ \t]+/g,' ').trim();
+    update();
+  });
+
+  // COPY RESULTS
+  document.getElementById('btnCopyStats').addEventListener('click', () => {
+    const text = textarea.value;
+    const words = text.trim() === '' ? 0 : (text.trim().match(/\S+/g) || []).length;
+    const chars = text.length;
+    const noSpace = text.replace(/\s/g,'').length;
+    const sentences = text.trim() === '' ? 0 : (text.match(/[^.!?]*[.!?]+/g) || []).length;
+    const emojis = countEmojis(text);
+    const result = `WordSnap Results\n—————————————\nWords: ${words}\nCharacters: ${chars}\nNo Spaces: ${noSpace}\nSentences: ${sentences}\nRead Time: ${readTime(words)}\nEmojis: ${emojis}`;
+    navigator.clipboard.writeText(result).then(() => showToast('Results copied! ✓'));
+  });
+
+  // DOWNLOAD TXT
+  document.getElementById('btnDownloadTxt').addEventListener('click', () => {
+    const text = textarea.value;
+    if (!text.trim()) { showToast('Nothing to download!'); return; }
+    const blob = new Blob([text], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'wordsnap-text.txt';
+    a.click();
+    showToast('Downloaded! ✓');
+  });
+
+  // DOWNLOAD PDF (print trick)
+  document.getElementById('btnDownloadPdf').addEventListener('click', () => {
+    const text = textarea.value;
+    if (!text.trim()) { showToast('Nothing to download!'); return; }
+    const words = text.trim() === '' ? 0 : (text.trim().match(/\S+/g) || []).length;
+    const chars = text.length;
+    const win = window.open('', '_blank');
+    win.document.write(`<!DOCTYPE html><html><head><title>WordSnap Export</title>
+      <style>body{font-family:sans-serif;padding:40px;max-width:700px;margin:0 auto;color:#111}
+      h2{color:#007a4d}pre{white-space:pre-wrap;line-height:1.7;font-size:14px}
+      .stats{background:#f5f5f5;padding:16px;border-radius:8px;margin-bottom:24px;font-size:13px}
+      </style></head><body>
+      <h2>WordSnap Export</h2>
+      <div class="stats"><strong>Words:</strong> ${words} &nbsp; <strong>Characters:</strong> ${chars}</div>
+      <pre>${text.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>
+      <script>window.onload=()=>{window.print();}<\/script>
+      </body></html>`);
+    win.document.close();
+  });
+
+  // TOAST
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  // THEME TOGGLE
+  const themeToggle = document.getElementById('themeToggle');
+  themeToggle.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    themeToggle.textContent = next === 'dark' ? '🌙' : '☀️';
+  });
+
+  // INIT
+  buildPlatformGrid();
+  update();
+</script>
+</body>
+</html>
